@@ -106,15 +106,26 @@ export interface SheetGroup extends GroupCommon {
 
 export type PlanGroup = BarGroup | SheetGroup;
 
+/**
+ * The stored plan format. Raise it whenever a saved plan's shape changes, so
+ * plans saved before read as outdated instead of being drawn wrong.
+ */
+export const PLAN_VERSION = 2;
+
 export interface Plan {
   id: string;
-  version: 1;
+  version: typeof PLAN_VERSION;
   created_at: string;
   solver_version: string;
   seed: number;
   orders: { id: string; number: string }[];
   groups: PlanGroup[];
   production_orders: ProductionRef[];
+}
+
+/** Whether a stored plan has the current format; older ones need planning again. */
+export function isCurrentPlan(value: unknown): value is Plan {
+  return typeof value === 'object' && value !== null && (value as { version?: unknown }).version === PLAN_VERSION;
 }
 
 export const DEFAULT_MIN_REMNANT: Record<Kind, number> = { bar: 500, sheet: 300 };
@@ -342,7 +353,7 @@ export function sheetGroup(group: DemandGroup, stockPieces: StockPiece[], machin
 export function newPlan(id: string, seed: number, orders: OrderSummary[], groups: PlanGroup[]): Plan {
   return {
     id,
-    version: 1,
+    version: PLAN_VERSION,
     created_at: new Date().toISOString(),
     solver_version: SOLVER_VERSION,
     seed,

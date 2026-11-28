@@ -232,6 +232,13 @@ saved again until production orders are created from it, and then no more.
 The production order records the plan ID, and the plan records its
 production orders, so the tab and the cutting sheet can find it.
 
+A plan carries its format `version` (`PLAN_VERSION` in `client/src/plan.ts`,
+mirrored in `server/component/src/plans.rs`), raised whenever the stored
+shape changes. The **Plan cięcia** tab shows a plan in an older format as
+saved by an earlier version of the planner, with a pointer to plan the order
+again, instead of drawing it; the server refuses to create production orders
+from one. Plans saved before the format carried a version count as version 1.
+
 A saved plan without production orders goes out of date when an order line's
 quantity changes or disappears, or when the bars or sheets it needs (those
 not planned as purchases) are no longer free in stock. `check-plan` compares

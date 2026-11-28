@@ -9,6 +9,14 @@ use crate::host;
 use crate::text;
 
 pub const PREFIX: &str = "plan:";
+/// The stored plan format the frame writes (`PLAN_VERSION` in `client/src/plan.ts`).
+/// Plans saved in an earlier format are not turned into production orders.
+pub const PLAN_VERSION: i64 = 2;
+
+/// Plans saved before the format carried a version are the first format.
+pub fn first_plan_version() -> i64 {
+    1
+}
 /// Storage values are limited to 64 KiB of JSON.
 const MAX_PLAN_BYTES: usize = 60 * 1024;
 

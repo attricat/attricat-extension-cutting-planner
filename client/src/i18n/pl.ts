@@ -103,6 +103,8 @@ export const t = {
   tabCreated: (date: string) => `Utworzony ${date}`,
   tabOrdered: 'Zlecenia utworzone',
   tabDraft: 'Zapisany, bez zleceń',
+  tabOutdated: 'Ten plan zapisała starsza wersja planera.',
+  tabOutdatedHelp: 'Nie da się go już wyświetlić. Otwórz Planer cięcia z menu, zaznacz to zamówienie i zapisz plan ponownie.',
   open: 'Otwórz',
 
   error: 'Nie udało się wykonać polecenia. Spróbuj ponownie.',

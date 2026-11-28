@@ -18,6 +18,8 @@ use crate::text;
 #[derive(Deserialize)]
 pub struct Plan {
     pub id: String,
+    #[serde(default = "plans::first_plan_version")]
+    pub version: i64,
     #[serde(default)]
     pub groups: Vec<Group>,
     #[serde(default)]
@@ -255,6 +257,9 @@ pub fn create(
             message: None,
             production_orders: plan.production_orders,
         });
+    }
+    if plan.version != plans::PLAN_VERSION {
+        return Ok(refused(text::PLAN_OUTDATED));
     }
     let groups: Vec<&Group> = plan
         .groups

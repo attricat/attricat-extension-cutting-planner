@@ -64,7 +64,7 @@ const planId = { type: 'string', pattern: '^[A-Za-z0-9-]{8,40}$' };
 const manifest = {
   manifest_version: 1,
   name: 'Planer cięcia',
-  version: '0.2.0',
+  version: '0.3.0',
   description: 'Planuje cięcie sztang i profili z magazynu, rysuje każdą sztangę w skali, porównuje odpad z cięciem po kolei i tworzy zlecenia produkcyjne z planu.',
   icons: { 48: 'assets/icon-48.svg' },
   attricat: { id: 'attricat-extension-cutting-planner', host_api: '>=1.2.0, <2.0.0' },

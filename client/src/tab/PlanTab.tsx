@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Alert, AlertTitle, Box, Button, Chip, CircularProgress, Paper, Stack, Typography } from '@mui/material';
 import { Factory, Scissors } from 'lucide-react';
 import type { Api, Attricat, PlanSummary } from '../api.js';
-import type { Plan } from '../plan.js';
+import { isCurrentPlan, type Plan } from '../plan.js';
 import { GroupPlan } from '../components/GroupPlan.js';
 import { Summary } from '../components/Summary.js';
 import { format, t } from '../i18n/pl.js';
@@ -16,6 +16,8 @@ export function PlanTab({ root, attricat, api }: { root: HTMLElement; attricat: 
   const [plan, setPlan] = useState<Plan | null>(null);
   const [selected, setSelected] = useState<{ group: string; piece: number } | null>(null);
   const [stale, setStale] = useState<string[]>([]);
+  // Saved by an earlier version of the planner, in a format it no longer reads.
+  const [outdated, setOutdated] = useState(false);
 
   useEffect(() => {
     const changed = (event: Event) => {
@@ -47,7 +49,16 @@ export function PlanTab({ root, attricat, api }: { root: HTMLElement; attricat: 
     if (!openId) return setPlan(null);
     let live = true;
     setStale([]);
-    api.getPlan(openId).then((result) => live && setPlan(result.plan as Plan | null)).catch(() => live && setPlan(null));
+    setOutdated(false);
+    api
+      .getPlan(openId)
+      .then((result) => {
+        if (!live) return;
+        const current = result.plan === null || isCurrentPlan(result.plan);
+        setOutdated(!current);
+        setPlan(current ? (result.plan as Plan | null) : null);
+      })
+      .catch(() => live && setPlan(null));
     api
       .checkPlan(openId)
       .then((result) => live && setStale(result.stale ? result.reasons : []))
@@ -101,6 +112,12 @@ export function PlanTab({ root, attricat, api }: { root: HTMLElement; attricat: 
             />
           ))}
         </Stack>
+      )}
+      {outdated && (
+        <Alert severity="info" sx={{ mb: 4 }}>
+          <AlertTitle>{t.tabOutdated}</AlertTitle>
+          {t.tabOutdatedHelp}
+        </Alert>
       )}
       {plan && stale.length > 0 && (
         <Alert severity="warning" sx={{ mb: 4 }}>

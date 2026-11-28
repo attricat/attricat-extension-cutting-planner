@@ -13,6 +13,8 @@ pub const PLAN_TOO_LARGE: &str =
 pub const PLAN_ALREADY_ORDERED: &str =
     "Z tego planu utworzono już zlecenia produkcyjne; nie można go zmienić.";
 pub const PLAN_NOT_FOUND: &str = "Nie znaleziono planu. Zapisz go ponownie.";
+pub const PLAN_OUTDATED: &str =
+    "Ten plan zapisała starsza wersja planera. Zapisz plan ponownie, aby utworzyć zlecenia.";
 pub const PLAN_EMPTY: &str = "Plan nie ma żadnej sztangi do cięcia.";
 pub const PRODUCTION_ORDER_REJECTED: &str = "Nie udało się utworzyć zlecenia produkcyjnego.";
 pub const PRODUCTION_LINE_REJECTED: &str = "Nie udało się dodać pozycji zlecenia produkcyjnego.";
