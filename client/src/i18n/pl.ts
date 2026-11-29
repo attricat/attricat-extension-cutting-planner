@@ -91,6 +91,7 @@ export const t = {
   recompute: 'Przelicz',
   savePlan: 'Zapisz plan',
   saved: 'Plan zapisany.',
+  savedBeforeOpen: 'Plan zapisany przed przejściem. Znajdziesz go na karcie Plan cięcia zamówienia.',
   createOrders: 'Utwórz zlecenie produkcyjne',
   creating: 'Tworzenie zleceń…',
   created: (n: number) =>

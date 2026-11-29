@@ -265,8 +265,8 @@ The configuration (see `scripts/manifest.src.mjs` for its schema and
   kept in kilograms);
 - machines, with the process values for each kind;
 - production orders (number, status written at creation, machine, customer
-  orders, plan ID, and an optional `notes` text attribute for pieces the
-  plan left out), material lines (`by_weight` for kilograms), output lines
+  orders, plan ID, and optionally a `notes` text attribute and an
+  `unplaced_lines` relationship for pieces the plan left out), material lines (`by_weight` for kilograms), output lines
   with their kind values (product, remnant, scrap) and the scrap item.
 
 Attribute codes default to the common names, so a pack names only what
@@ -395,8 +395,14 @@ bar or larger than every sheet, or limited stock run out. They are listed on
 the group in the planner, and **Utwórz zlecenie produkcyjne** then asks to
 confirm, naming them and any group that gets no production order at all.
 The production order covers only what is laid out; the pieces left out are
-written to its `notes` attribute when one is configured, and to its cutting
-sheet.
+written to its `notes` attribute and linked to their order lines through
+`unplaced_lines` when those are configured, and listed on its cutting sheet.
+
+In the planner and the tab, items, order numbers, the bar or sheet over each
+layout and the machine open their records through `attricat.navigate`. The
+host has no way to open a record beside the planner, so leaving it from an
+unsaved plan saves the plan first; it is then on the order's Plan cięcia tab.
+The planner does not reopen a saved plan for editing.
 
 ## Delivery stages
 

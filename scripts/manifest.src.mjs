@@ -37,7 +37,7 @@ const configurationSchema = obj(
     }),
     production: obj(
       {
-        order: blueprintOnly({ ...strFields('number', 'status', 'customer_orders', 'machine', 'plan', 'notes'), initial_status: { type: 'string', maxLength: 128 } }),
+        order: blueprintOnly({ ...strFields('number', 'status', 'customer_orders', 'machine', 'plan', 'notes', 'unplaced_lines'), initial_status: { type: 'string', maxLength: 128 } }),
         material: blueprintOnly({ ...strFields('order', 'item', 'quantity'), by_weight: { type: 'boolean' } }),
         output: blueprintOnly({
           ...strFields('order', 'item', 'quantity'),
@@ -64,7 +64,7 @@ const planId = { type: 'string', pattern: '^[A-Za-z0-9-]{8,40}$' };
 const manifest = {
   manifest_version: 1,
   name: 'Planer cięcia',
-  version: '0.3.2',
+  version: '0.3.3',
   description: 'Planuje cięcie sztang i profili z magazynu, rysuje każdą sztangę w skali, porównuje odpad z cięciem po kolei i tworzy zlecenia produkcyjne z planu.',
   icons: { 48: 'assets/icon-48.svg' },
   attricat: { id: 'attricat-extension-cutting-planner', host_api: '>=1.2.0, <2.0.0' },

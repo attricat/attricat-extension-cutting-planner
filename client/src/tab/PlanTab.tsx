@@ -139,6 +139,7 @@ export function PlanTab({ root, attricat, api }: { root: HTMLElement; attricat: 
                 group={group}
                 selected={selected?.group === group.key ? selected.piece : null}
                 onSelect={(piece) => setSelected(piece === null ? null : { group: group.key, piece })}
+                onOpen={(recordId) => void attricat.navigate({ record_id: recordId })}
               />
             ))}
           </Stack>

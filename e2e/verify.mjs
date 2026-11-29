@@ -126,6 +126,12 @@ const step = async (label, run) => {
   }
 };
 
+
+// Waits until the host shows a record's page.
+async function waitForRecord(recordId) {
+  await page.waitForURL((url) => url.pathname.endsWith(`/records/${recordId}`), { timeout: 30_000 });
+}
+
 let planner;
 let created = [];
 let planId;
@@ -286,6 +292,13 @@ try {
     await page.screenshot({ path: `${SHOTS}/tab-order.png`, fullPage: true });
   });
 
+  await step('an item in the tab opens its record', async () => {
+    const tab = await frameWith('Podsumowanie');
+    const piece = demand.groups.flatMap((g) => g.pieces).find((p) => p.order_number === 'ZK/2026/105');
+    await tab.getByRole('button', { name: piece.item_label, exact: true }).first().click();
+    await waitForRecord(piece.item_id);
+  });
+
   await step('on a production order the tab shows only its material group', async () => {
     await page.goto(`${WEB}/records/${created[0].id}`);
     await page.getByRole('tab', { name: 'Plan cięcia' }).click();
@@ -315,7 +328,21 @@ try {
     if (!bytes.toString('latin1').includes('%%EOF')) throw new Error('truncated PDF');
   });
 
-  await step('a plan that leaves pieces out asks before creating production orders', async () => {
+  await step('opening an order from the planner saves the plan first', async () => {
+    const order = demoOrders[0];
+    await page.goto(`${WEB}/extensions/${EXTENSION}/cutting-planner`);
+    const fresh = await frameWith(order.number);
+    await fresh.getByRole('checkbox', { name: order.number }).check();
+    await fresh.getByRole('button', { name: 'Wczytaj detale' }).click();
+    await fresh.getByRole('heading', { name: 'Podsumowanie' }).waitFor({ timeout: 90_000 });
+    const lastPlan = (await command('list-plans', {})).plans[0]?.id;
+    await fresh.getByRole('table').first().getByRole('button', { name: order.number }).first().click();
+    await waitForRecord(order.id);
+    const saved = (await command('list-plans', { record_id: order.id })).plans[0];
+    if (!saved || saved.id === lastPlan) throw new Error('the plan was not saved');
+  });
+
+  await step('a plan that leaves pieces out asks first, then notes and links them on the production order', async () => {
     // More pieces than any stock holds, on one order line, for this step only.
     const line = barGroups[0].pieces[0];
     const order = demoOrders.find((o) => o.id === line.order_id);
@@ -337,6 +364,15 @@ try {
       await confirm.getByRole('button', { name: 'Anuluj' }).click();
       await confirm.waitFor({ state: 'hidden', timeout: 5_000 });
       if ((await command('list-plans', {})).plans[0]?.id !== lastPlan) throw new Error('cancelling still saved the plan');
+      // Confirmed: the production order notes the pieces and links their line.
+      await fresh.getByRole('button', { name: 'Utwórz zlecenie produkcyjne' }).click();
+      await confirm.getByRole('button', { name: 'Utwórz mimo to' }).click();
+      await fresh.getByRole('heading', { name: 'Zlecenia produkcyjne' }).waitFor({ timeout: 90_000 });
+      const linked = await incoming(line.line_id, 'production_order', 'unplaced_lines');
+      if (linked.length === 0) throw new Error('the order line is not linked from a production order');
+      const { record } = await api('GET', `/v1/records/${linked[0].id ?? linked[0].record_id}`);
+      const note = record.projections.preview.default.note ?? '';
+      if (!note.includes('zabrakło sztang')) throw new Error(`note "${note}"`);
     } finally {
       await setValue(line.line_id, 'quantity', line.quantity);
     }

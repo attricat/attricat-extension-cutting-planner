@@ -167,6 +167,24 @@ export function App({ attricat, api }: { attricat: Attricat; api: Api }) {
 
   const incomplete = groups.filter((g) => g.unplaced.length > 0);
 
+  // Opening a record leaves the planner, so an unsaved plan is saved first.
+  const open = async (recordId: string) => {
+    if (!ordered && !computing && savedPlanId !== planId && groups.length > 0) {
+      setBusy(true);
+      try {
+        await api.savePlan(newPlan(planId, SEED, chosenOrders, groups));
+        setSavedPlanId(planId);
+        void attricat.notify({ message: t.savedBeforeOpen, severity: 'success' });
+      } catch (error) {
+        fail(error);
+        return;
+      } finally {
+        setBusy(false);
+      }
+    }
+    void attricat.navigate({ record_id: recordId });
+  };
+
   const createOrders = async () => {
     setConfirming(false);
     setBusy(true);
@@ -332,6 +350,7 @@ export function App({ attricat, api }: { attricat: Attricat; api: Api }) {
               onSettings={ordered ? undefined : (value) => changeSettings(group.key, value)}
               selected={selected?.group === group.key ? selected.piece : null}
               onSelect={(piece) => setSelected(piece === null ? null : { group: group.key, piece })}
+              onOpen={(recordId) => void open(recordId)}
             />
           ))}
         </Stack>

@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "name": "Planer cięcia",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Planuje cięcie sztang i profili z magazynu, rysuje każdą sztangę w skali, porównuje odpad z cięciem po kolei i tworzy zlecenia produkcyjne z planu.",
   "icons": {
     "48": "assets/icon-48.svg"
@@ -530,6 +530,11 @@
                   "maxLength": 128
                 },
                 "notes": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "unplaced_lines": {
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 128

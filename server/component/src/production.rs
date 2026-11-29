@@ -58,6 +58,19 @@ impl Group {
         });
         (!entries.is_empty()).then(|| entries.join("; "))
     }
+
+    /// The order lines with pieces left out, each once, in plan order.
+    pub fn unplaced_lines(&self) -> Vec<String> {
+        let mut lines: Vec<String> = Vec::new();
+        for entry in &self.unplaced {
+            if let Some(piece) = self.pieces.get(entry.piece) {
+                if !lines.contains(&piece.line_id) {
+                    lines.push(piece.line_id.clone());
+                }
+            }
+        }
+        lines
+    }
 }
 
 pub fn unplaced_entries(
@@ -361,6 +374,14 @@ pub fn create(
         if let (Some(code), Some(summary)) = (&po.notes, group.unplaced_summary()) {
             values.push(scalar(code, &context, json!(text::unplaced_note(&summary))));
         }
+        if let Some(code) = &po.unplaced_lines {
+            values.extend(
+                group
+                    .unplaced_lines()
+                    .iter()
+                    .map(|line| link(code, &context, line)),
+            );
+        }
         if let Some(code) = &po.customer_orders {
             values.extend(lines.orders.iter().map(|order| link(code, &context, order)));
         }
@@ -628,6 +649,23 @@ mod tests {
                 .unplaced_summary()
                 .unwrap()
                 .ends_with("(zabrakło arkuszy)")
+        );
+    }
+
+    #[test]
+    fn lists_each_unplaced_line_once() {
+        let mut group = bars();
+        assert!(group.unplaced_lines().is_empty());
+        group.unplaced = serde_json::from_value(json!([
+            {"piece": 1, "quantity": 2, "reason": "too-long"},
+            {"piece": 1, "quantity": 1, "reason": "no-stock"},
+            {"piece": 0, "quantity": 1, "reason": "no-stock"},
+            {"piece": 9, "quantity": 1, "reason": "no-stock"}
+        ]))
+        .unwrap();
+        assert_eq!(
+            group.unplaced_lines(),
+            vec!["l2".to_owned(), "l1".to_owned()]
         );
     }
 

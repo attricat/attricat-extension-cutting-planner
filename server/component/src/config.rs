@@ -282,6 +282,8 @@ pub struct ProductionOrder {
     pub plan: Option<String>,
     /// Text attribute that lists the pieces the plan left out, if any.
     pub notes: Option<String>,
+    /// Relationship (many) to the order lines with pieces the plan left out.
+    pub unplaced_lines: Option<String>,
 }
 
 impl ProductionOrder {

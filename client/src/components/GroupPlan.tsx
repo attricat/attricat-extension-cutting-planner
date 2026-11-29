@@ -29,6 +29,7 @@ import { placedCounts, settingsForMachine, type BarLayoutStored, type PlanGroup,
 import { format, t } from '../i18n/pl.js';
 import { BarDiagram, DiagramLegend } from './BarDiagram.js';
 import { SheetDiagram } from './SheetDiagram.js';
+import { RecordLink } from './RecordLink.js';
 
 interface Props {
   group: PlanGroup;
@@ -39,9 +40,11 @@ interface Props {
   onSettings?: (settings: Settings) => void;
   selected: number | null;
   onSelect: (piece: number | null) => void;
+  /** Opens a record (an item, order, stock item or machine); no links without it. */
+  onOpen?: (recordId: string) => void;
 }
 
-export function GroupPlan({ group, machines = [], suitable = machines.length, onSettings, selected, onSelect }: Props) {
+export function GroupPlan({ group, machines = [], suitable = machines.length, onSettings, selected, onSelect, onOpen }: Props) {
   const [open, setOpen] = useState(false);
   const { settings } = group;
   const placed = placedCounts(group);
@@ -89,7 +92,14 @@ export function GroupPlan({ group, machines = [], suitable = machines.length, on
           </FormControl>
         ) : (
           <Typography variant="body2" color="text.secondary">
-            {t.machine}: {group.machine ? `${group.machine.name} · ${t.process[group.machine.process]}` : t.noMachine}
+            {t.machine}:{' '}
+            {group.machine ? (
+              <RecordLink id={group.machine.id} onOpen={onOpen}>
+                {group.machine.name} · {t.process[group.machine.process]}
+              </RecordLink>
+            ) : (
+              t.noMachine
+            )}
           </Typography>
         )}
         {onSettings && (
@@ -128,7 +138,10 @@ export function GroupPlan({ group, machines = [], suitable = machines.length, on
             <Box key={index}>
               {(sheet || previous !== layout.stock) && (
                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1, ml: 13 }}>
-                  {stock.label} · {size} mm{stock.remnant ? ` · ${t.remnantStock}` : ''}
+                  <RecordLink id={stock.item_id} onOpen={onOpen}>
+                    {stock.label}
+                  </RecordLink>{' '}
+                  · {size} mm{stock.remnant ? ` · ${t.remnantStock}` : ''}
                 </Typography>
               )}
               {group.kind === 'bar' ? (
@@ -193,14 +206,22 @@ export function GroupPlan({ group, machines = [], suitable = machines.length, on
                 <TableCell align="right" sx={{ fontFamily: 'var(--ac-font-mono)' }}>
                   {index + 1}
                 </TableCell>
-                <TableCell sx={{ minWidth: 180 }}>{piece.item_label}</TableCell>
+                <TableCell sx={{ minWidth: 180 }}>
+                  <RecordLink id={piece.item_id} onOpen={onOpen}>
+                    {piece.item_label}
+                  </RecordLink>
+                </TableCell>
                 <TableCell align="right" sx={{ fontFamily: 'var(--ac-font-mono)' }}>
                   {sheet ? format.size(piece.length, piece.width ?? 0) : format.mm(piece.length)}
                 </TableCell>
                 <TableCell align="right" sx={{ fontFamily: 'var(--ac-font-mono)' }}>
                   {(placed.get(index) ?? 0) === piece.quantity ? piece.quantity : `${placed.get(index) ?? 0} / ${piece.quantity}`}
                 </TableCell>
-                <TableCell sx={{ fontFamily: 'var(--ac-font-mono)', whiteSpace: 'nowrap' }}>{piece.order_number}</TableCell>
+                <TableCell sx={{ fontFamily: 'var(--ac-font-mono)', whiteSpace: 'nowrap' }}>
+                  <RecordLink id={piece.order_id} onOpen={onOpen}>
+                    {piece.order_number}
+                  </RecordLink>
+                </TableCell>
                 <TableCell sx={{ minWidth: 140 }}>{piece.customer ?? ''}</TableCell>
               </TableRow>
             ))}
