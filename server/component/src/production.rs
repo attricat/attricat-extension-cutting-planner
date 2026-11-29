@@ -35,6 +35,47 @@ pub struct Group {
     pub stock: Vec<StockPiece>,
     pub pieces: Vec<Piece>,
     pub layouts: Vec<Layout>,
+    #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
+    pub unplaced: Vec<Unplaced>,
+}
+
+/// Pieces of a group that no layout holds, and why.
+#[derive(Deserialize)]
+pub struct Unplaced {
+    pub piece: usize,
+    pub quantity: u32,
+    #[serde(default)]
+    pub reason: String,
+}
+
+impl Group {
+    /// The pieces left out, as one line, or None when every piece is placed.
+    pub fn unplaced_summary(&self) -> Option<String> {
+        let entries = unplaced_entries(&self.kind, &self.unplaced, |i| {
+            self.pieces.get(i).map(|p| p.item_label.clone())
+        });
+        (!entries.is_empty()).then(|| entries.join("; "))
+    }
+}
+
+pub fn unplaced_entries(
+    kind: &str,
+    unplaced: &[Unplaced],
+    label: impl Fn(usize) -> Option<String>,
+) -> Vec<String> {
+    let entries: Vec<(String, u32, String)> = unplaced
+        .iter()
+        .map(|u| {
+            (
+                label(u.piece).unwrap_or_default(),
+                u.quantity,
+                u.reason.clone(),
+            )
+        })
+        .collect();
+    text::unplaced(kind == "sheet", &entries)
 }
 
 #[derive(Deserialize)]
@@ -55,6 +96,8 @@ pub struct StockPiece {
 
 #[derive(Deserialize)]
 pub struct Piece {
+    #[serde(default)]
+    pub item_label: String,
     pub line_id: String,
     pub order_id: String,
     pub item_id: String,
@@ -315,6 +358,9 @@ pub fn create(
         if let Some(machine) = &group.machine {
             values.push(link(&po.machine, &context, &machine.id));
         }
+        if let (Some(code), Some(summary)) = (&po.notes, group.unplaced_summary()) {
+            values.push(scalar(code, &context, json!(text::unplaced_note(&summary))));
+        }
         if let Some(code) = &po.customer_orders {
             values.extend(lines.orders.iter().map(|order| link(code, &context, order)));
         }
@@ -559,6 +605,30 @@ mod tests {
         );
         // 13.845 less the 1000 mm remnant's 3.41 kg
         assert_eq!(lines.scrap_kg, Some(10.435));
+    }
+
+    #[test]
+    fn summarises_unplaced_pieces_by_kind() {
+        let mut group = bars();
+        assert_eq!(group.unplaced_summary(), None);
+        group.pieces[0].item_label = "Słupek".into();
+        group.pieces[1].item_label = "Rygiel".into();
+        group.unplaced = serde_json::from_value(json!([
+            {"piece": 1, "quantity": 2, "reason": "too-long"},
+            {"piece": 0, "quantity": 1, "reason": "no-stock"}
+        ]))
+        .unwrap();
+        assert_eq!(
+            group.unplaced_summary().as_deref(),
+            Some("2 × Rygiel (dłuższe niż każda sztanga); 1 × Słupek (zabrakło sztang)")
+        );
+        group.kind = "sheet".into();
+        assert!(
+            group
+                .unplaced_summary()
+                .unwrap()
+                .ends_with("(zabrakło arkuszy)")
+        );
     }
 
     #[test]

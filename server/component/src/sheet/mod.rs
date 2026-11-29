@@ -66,6 +66,8 @@ pub struct Group {
     pub layouts: Vec<Layout>,
     #[serde(default)]
     pub figures: Option<Figures>,
+    #[serde(default)]
+    pub unplaced: Vec<crate::production::Unplaced>,
 }
 
 #[derive(Deserialize)]
@@ -329,6 +331,9 @@ pub fn render(plan: &Plan, group: &Group, number: &str) -> Result<Vec<u8>, Strin
         .created_at
         .as_deref()
         .map(|d| d.chars().take(10).collect::<String>());
+    let unplaced = crate::production::unplaced_entries(&group.kind, &group.unplaced, |i| {
+        group.pieces.get(i).map(|p| p.item_label.clone())
+    });
     let rows: Vec<(&str, String)> = vec![
         (text::SHEET_MACHINE, machine.unwrap_or_else(|| "—".into())),
         (text::SHEET_MATERIAL, group.label.clone()),
@@ -363,6 +368,32 @@ pub fn render(plan: &Plan, group: &Group, number: &str) -> Result<Vec<u8>, Strin
             MARGIN + 110.0,
             w.y + 9.0,
             &value,
+            CONTENT - 110.0,
+            0.0,
+        );
+        w.y += 15.0;
+    }
+    // Pieces no layout holds: one per line, so none is cut off.
+    for (index, entry) in unplaced.iter().enumerate() {
+        w.room(15.0);
+        if index == 0 {
+            w.doc.text(
+                w.page,
+                Face::Bold,
+                9.0,
+                MARGIN,
+                w.y + 9.0,
+                text::SHEET_UNPLACED,
+                0.0,
+            );
+        }
+        w.doc.text_fit(
+            w.page,
+            Face::Bold,
+            9.5,
+            MARGIN + 110.0,
+            w.y + 9.0,
+            entry,
             CONTENT - 110.0,
             0.0,
         );
@@ -1086,13 +1117,37 @@ mod tests {
     #[test]
     fn writes_a_sample_when_asked() {
         if let Ok(path) = std::env::var("CUTTING_SHEET_SAMPLE") {
-            let plan = plan();
+            let mut plan = plan();
+            plan.groups[0].unplaced = serde_json::from_value(serde_json::json!([
+                {"piece": 0, "quantity": 2, "reason": "no-stock"},
+                {"piece": 1, "quantity": 1, "reason": "too-large"}
+            ]))
+            .unwrap();
             std::fs::write(
                 path,
                 render(&plan, &plan.groups[0], "PC/01234567/1").unwrap(),
             )
             .unwrap();
         }
+    }
+
+    #[test]
+    fn lists_unplaced_pieces_on_every_line_they_need() {
+        let mut plan = plan();
+        let plain = render(&plan, &plan.groups[0], "PC/1").unwrap();
+        plan.groups[0].unplaced = (0..60)
+            .map(|_| crate::production::Unplaced {
+                piece: 0,
+                quantity: 1,
+                reason: "no-stock".into(),
+            })
+            .collect();
+        let listed = render(&plan, &plan.groups[0], "PC/1").unwrap();
+        let pages = |b: &[u8]| String::from_utf8_lossy(b).matches("/Type /Page ").count();
+        assert!(
+            pages(&listed) > pages(&plain),
+            "60 entries need another page"
+        );
     }
 
     #[test]

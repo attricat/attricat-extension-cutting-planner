@@ -31,6 +31,7 @@ const headers = {
 };
 
 let failures = 0;
+let unplacedGroups = [];
 const check = (label, ok, detail = '') => {
   if (!ok) failures++;
   console.log(`${ok ? '✓' : '✗'} ${label}${detail ? ` — ${detail}` : ''}`);
@@ -207,7 +208,18 @@ try {
   });
 
   await step('creating production orders writes them with materials, products, remnants and scrap', async () => {
+    const saved = (await command('get-plan', { plan_id: planId })).plan;
+    const incomplete = saved.groups.filter((g) => g.unplaced.length > 0);
     await planner.getByRole('button', { name: 'Utwórz zlecenie produkcyjne' }).click();
+    if (incomplete.length > 0) {
+      // Pieces without stock: the planner names them and asks first.
+      const confirm = planner.getByRole('alertdialog', { name: 'Nie wszystkie detale są w planie' });
+      await confirm.waitFor({ timeout: 30_000 });
+      const listed = await confirm.innerText();
+      const missing = incomplete.find((g) => !listed.includes(g.label));
+      if (missing) throw new Error(`dialog does not name ${missing.label}`);
+      await confirm.getByRole('button', { name: 'Utwórz mimo to' }).click();
+    }
     await planner.getByRole('heading', { name: 'Zlecenia produkcyjne' }).waitFor({ timeout: 90_000 });
     const plan = (await command('get-plan', { plan_id: planId })).plan;
     created = plan.production_orders;
@@ -227,6 +239,18 @@ try {
     const short = remnants.find((r) => r.outputs < r.products + r.expected);
     if (short) throw new Error(`outputs ${short.outputs} < ${short.products} products + ${short.expected} remnants`);
     if (!remnants.some((r) => r.expected > 0)) throw new Error('no remnants booked');
+    unplacedGroups = incomplete.filter((g) => g.layouts.length > 0).map((g) => g.key);
+  });
+
+  await step('pieces a plan left out are noted on their production order', async () => {
+    // With enough stock every piece is placed and there is nothing to note.
+    if (unplacedGroups.length === 0) return console.log('  (every piece was placed)');
+    for (const order of created) {
+      const { record } = await api('GET', `/v1/records/${order.id}`);
+      const note = record.projections.preview.default.note ?? '';
+      const expected = unplacedGroups.includes(order.group_key);
+      if (expected !== note.startsWith('Nie zmieszczono')) throw new Error(`${order.number}: note "${note}"`);
+    }
   });
 
   await step('creating them again writes nothing new', async () => {
@@ -289,6 +313,33 @@ try {
     const bytes = readFileSync(path);
     if (bytes.subarray(0, 8).toString() !== '%PDF-1.7') throw new Error('not a PDF');
     if (!bytes.toString('latin1').includes('%%EOF')) throw new Error('truncated PDF');
+  });
+
+  await step('a plan that leaves pieces out asks before creating production orders', async () => {
+    // More pieces than any stock holds, on one order line, for this step only.
+    const line = barGroups[0].pieces[0];
+    const order = demoOrders.find((o) => o.id === line.order_id);
+    await setValue(line.line_id, 'quantity', line.quantity + 2000);
+    try {
+      await page.goto(`${WEB}/extensions/${EXTENSION}/cutting-planner`);
+      const fresh = await frameWith(order.number);
+      await fresh.getByRole('checkbox', { name: order.number }).check();
+      await fresh.getByRole('button', { name: 'Wczytaj detale' }).click();
+      await fresh.getByRole('heading', { name: 'Podsumowanie' }).waitFor({ timeout: 90_000 });
+      const lastPlan = (await command('list-plans', {})).plans[0]?.id;
+      await fresh.getByRole('button', { name: 'Utwórz zlecenie produkcyjne' }).click();
+      const confirm = fresh.getByRole('alertdialog', { name: 'Nie wszystkie detale są w planie' });
+      await confirm.waitFor({ timeout: 30_000 });
+      const listed = await confirm.innerText();
+      if (!listed.includes(barGroups[0].label) || !listed.includes('zabrakło sztang')) throw new Error(listed.slice(0, 200));
+      await confirm.scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${SHOTS}/confirm-unplaced.png` });
+      await confirm.getByRole('button', { name: 'Anuluj' }).click();
+      await confirm.waitFor({ state: 'hidden', timeout: 5_000 });
+      if ((await command('list-plans', {})).plans[0]?.id !== lastPlan) throw new Error('cancelling still saved the plan');
+    } finally {
+      await setValue(line.line_id, 'quantity', line.quantity);
+    }
   });
 
   check('no console errors in the frames', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '));

@@ -265,7 +265,8 @@ The configuration (see `scripts/manifest.src.mjs` for its schema and
   kept in kilograms);
 - machines, with the process values for each kind;
 - production orders (number, status written at creation, machine, customer
-  orders, plan ID), material lines (`by_weight` for kilograms), output lines
+  orders, plan ID, and an optional `notes` text attribute for pieces the
+  plan left out), material lines (`by_weight` for kilograms), output lines
   with their kind values (product, remnant, scrap) and the scrap item.
 
 Attribute codes default to the common names, so a pack names only what
@@ -346,7 +347,8 @@ machine, material, customer orders, plan and its date, the settings used
 and the material used; each layout's diagram with its count and a box to
 tick per repeat (up to ten); a legend and, for guillotine plans, how to read
 the cut order; the piece list (number, item, dimensions, quantity, order and
-customer); fields to sign; page numbers. Drawn in grayscale, legible when
+customer); fields to sign; page numbers. Pieces the plan could not place
+are listed under **Nie zmieszczono** in the header, one per line. Drawn in grayscale, legible when
 printed. Heat is not on it until heats are tracked.
 
 Built without libraries beyond compression: a small PDF writer in the
@@ -387,6 +389,14 @@ of the production order brings it into stock, and the next plan offers it
 first. Scrap is the material's weight less the pieces and the kept
 remnants, written only when every bar or sheet has a weight and a scrap item
 is configured. Without remnants configured, remnants are part of the scrap.
+
+A plan may leave pieces out: no matching stock, a piece longer than every
+bar or larger than every sheet, or limited stock run out. They are listed on
+the group in the planner, and **Utwórz zlecenie produkcyjne** then asks to
+confirm, naming them and any group that gets no production order at all.
+The production order covers only what is laid out; the pieces left out are
+written to its `notes` attribute when one is configured, and to its cutting
+sheet.
 
 ## Delivery stages
 

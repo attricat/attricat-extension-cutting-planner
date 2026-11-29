@@ -71,8 +71,9 @@ Unit tests are not enough; check against Attricat with host API 1.2:
 
    It must report `All checks passed`. It changes data: it saves plans,
    creates production orders and completes one. Screenshots of the planner
-   in both color modes, of a guillotine sheet and of the tab, and the
-   downloaded cutting sheet, land in `dist/e2e/`.
+   in both color modes, of a guillotine sheet, of the tab and of the
+   confirmation for pieces left out, and the downloaded cutting sheet,
+   land in `dist/e2e/`.
 
 ## License
 

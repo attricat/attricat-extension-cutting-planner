@@ -44,7 +44,7 @@ import {
   type Settings,
 } from '../plan.js';
 import { solveBarJob, solveSheetJob } from '../solve.js';
-import { GroupPlan } from '../components/GroupPlan.js';
+import { GroupPlan, unplacedText } from '../components/GroupPlan.js';
 import { Summary } from '../components/Summary.js';
 import { format, t } from '../i18n/pl.js';
 
@@ -72,6 +72,7 @@ export function App({ attricat, api }: { attricat: Attricat; api: Api }) {
   const [savedPlanId, setSavedPlanId] = useState<string | null>(null);
   const [production, setProduction] = useState<{ id: string; number: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [selected, setSelected] = useState<{ group: string; piece: number } | null>(null);
   const run = useRef(0);
 
@@ -164,7 +165,10 @@ export function App({ attricat, api }: { attricat: Attricat; api: Api }) {
     }
   };
 
+  const incomplete = groups.filter((g) => g.unplaced.length > 0);
+
   const createOrders = async () => {
+    setConfirming(false);
     setBusy(true);
     try {
       if (savedPlanId !== planId) {
@@ -358,9 +362,42 @@ export function App({ attricat, api }: { attricat: Attricat; api: Api }) {
                   <Button variant="outlined" startIcon={<Save size="1em" />} disabled={busy || computing || savedPlanId === planId} onClick={save}>
                     {savedPlanId === planId ? t.saved : t.savePlan}
                   </Button>
-                  <Button variant="contained" startIcon={<Factory size="1em" />} disabled={busy || computing} onClick={createOrders}>
+                  <Button variant="contained" startIcon={<Factory size="1em" />} disabled={busy || computing || (confirming && incomplete.length > 0)} onClick={() => (incomplete.length > 0 ? setConfirming(true) : void createOrders())}>
                     {busy ? t.creating : t.createOrders}
                   </Button>
+                  {confirming && incomplete.length > 0 && (
+                    <Alert severity="warning" role="alertdialog" aria-labelledby="unplaced-title" icon={false}>
+                      <Typography id="unplaced-title" variant="subtitle1" sx={{ mb: 1 }}>
+                        {t.unplacedTitle}
+                      </Typography>
+                      <Typography variant="body2" sx={{ mb: 3 }}>
+                        {t.unplacedConfirm}
+                      </Typography>
+                      <Stack spacing={2} sx={{ mb: 3 }}>
+                        {incomplete.map((group) => (
+                          <Box key={group.key}>
+                            <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                              {group.label}
+                            </Typography>
+                            {group.layouts.length === 0 && <Typography variant="body2">{t.unplacedNoOrder(group.label)}</Typography>}
+                            {unplacedText(group).map((line) => (
+                              <Typography key={line} variant="body2">
+                                {line}
+                              </Typography>
+                            ))}
+                          </Box>
+                        ))}
+                      </Stack>
+                      <Stack direction="row" spacing={2} justifyContent="flex-end">
+                        <Button variant="outlined" onClick={() => setConfirming(false)}>
+                          {t.cancel}
+                        </Button>
+                        <Button variant="contained" color="warning" onClick={() => void createOrders()}>
+                          {t.createAnyway}
+                        </Button>
+                      </Stack>
+                    </Alert>
+                  )}
                   {computing && <Chip label={t.computing} variant="outlined" />}
                 </Stack>
               )}

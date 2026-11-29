@@ -15,7 +15,7 @@ pub const PLAN_ALREADY_ORDERED: &str =
 pub const PLAN_NOT_FOUND: &str = "Nie znaleziono planu. Zapisz go ponownie.";
 pub const PLAN_OUTDATED: &str =
     "Ten plan zapisała starsza wersja planera. Zapisz plan ponownie, aby utworzyć zlecenia.";
-pub const PLAN_EMPTY: &str = "Plan nie ma żadnej sztangi do cięcia.";
+pub const PLAN_EMPTY: &str = "Plan nie ma żadnego układu do cięcia.";
 pub const PRODUCTION_ORDER_REJECTED: &str = "Nie udało się utworzyć zlecenia produkcyjnego.";
 pub const PRODUCTION_LINE_REJECTED: &str = "Nie udało się dodać pozycji zlecenia produkcyjnego.";
 pub const STOCK_WEIGHT_MISSING: &str =
@@ -37,6 +37,27 @@ pub fn stale_stock(label: &str, needed: u32, free: u32) -> String {
     format!("{label}: plan potrzebuje {needed} szt., wolnych jest {free}.")
 }
 
+/// The pieces a plan left out, one entry each: "2 × Wspornik (dłuższe niż
+/// każda sztanga)".
+pub fn unplaced(sheet: bool, entries: &[(String, u32, String)]) -> Vec<String> {
+    entries
+        .iter()
+        .map(|(label, quantity, reason)| {
+            let why = match reason.as_str() {
+                "too-long" => "dłuższe niż każda sztanga",
+                "too-large" => "większe niż każdy arkusz",
+                _ if sheet => "zabrakło arkuszy",
+                _ => "zabrakło sztang",
+            };
+            format!("{quantity} × {label} ({why})")
+        })
+        .collect()
+}
+
+pub fn unplaced_note(summary: &str) -> String {
+    format!("Nie zmieszczono w planie cięcia: {summary}")
+}
+
 // The cutting sheet.
 pub const PLANNER: &str = "Planer cięcia";
 pub const SHEET_TITLE: &str = "Karta cięcia";
@@ -46,6 +67,7 @@ pub const SHEET_ORDERS: &str = "Zamówienia";
 pub const SHEET_PLAN: &str = "Plan cięcia";
 pub const SHEET_SETTINGS: &str = "Ustawienia";
 pub const SHEET_USAGE: &str = "Zużycie";
+pub const SHEET_UNPLACED: &str = "Nie zmieszczono";
 pub const SHEET_KERF: &str = "rzaz";
 pub const SHEET_START_TRIM: &str = "obcięcie początku";
 pub const SHEET_EDGE_TRIM: &str = "obcięcie krawędzi";

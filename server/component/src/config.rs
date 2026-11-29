@@ -280,6 +280,8 @@ pub struct ProductionOrder {
     pub machine: String,
     /// String attribute that records the plan ID.
     pub plan: Option<String>,
+    /// Text attribute that lists the pieces the plan left out, if any.
+    pub notes: Option<String>,
 }
 
 impl ProductionOrder {

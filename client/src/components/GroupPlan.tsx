@@ -112,18 +112,10 @@ export function GroupPlan({ group, machines = [], suitable = machines.length, on
 
       {onSettings && machines.length === 0 && <Alert severity="warning" sx={{ mb: 4 }}>{t.noMachines}</Alert>}
       {onSettings && chosenIndex >= suitable && <Alert severity="warning" sx={{ mb: 4 }}>{t.machineUnsuitable}</Alert>}
-      {group.stock.length === 0 && <Alert severity="warning" sx={{ mb: 4 }}>{t.noStock}</Alert>}
+      {group.stock.length === 0 && <Alert severity="warning" sx={{ mb: 4 }}>{sheet ? t.noSheetStock : t.noStock}</Alert>}
       {group.unplaced.length > 0 && (
         <Alert severity="warning" icon={<TriangleAlert size="1em" />} sx={{ mb: 4 }}>
-          {t.unplaced}:{' '}
-          {group.unplaced
-            .map(
-              (entry) =>
-                `${entry.quantity} × ${group.pieces[entry.piece]!.item_label} (${
-                  entry.reason === 'too-long' ? t.unplacedTooLong : entry.reason === 'too-large' ? t.unplacedTooLarge : t.unplacedNoStock
-                })`,
-            )
-            .join('; ')}
+          {t.unplaced}: {unplacedText(group).join('; ')}
         </Alert>
       )}
 
@@ -312,4 +304,14 @@ function SettingsPanel({ group, onSettings }: { group: PlanGroup; onSettings: (s
       </Stack>
     </Box>
   );
+}
+
+/** Each piece left out of a group's plan, with its quantity and why. */
+export function unplacedText(group: PlanGroup): string[] {
+  const sheet = group.kind === 'sheet';
+  return group.unplaced.map((entry) => {
+    const reason =
+      entry.reason === 'too-long' ? t.unplacedTooLong : entry.reason === 'too-large' ? t.unplacedTooLarge : sheet ? t.unplacedNoSheets : t.unplacedNoStock;
+    return `${entry.quantity} × ${group.pieces[entry.piece]!.item_label} (${reason})`;
+  });
 }
