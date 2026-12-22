@@ -55,17 +55,17 @@ async function command(command_id, payload, contribution = 'cutting-planner') {
   });
 }
 
-const DEFAULT_CONTEXT = (await api('GET', '/contexts')).find((c) => c.code === 'default').id;
+const DEFAULT_CONTEXT = (await api('GET', '/contexts')).items.find((c) => c.code === 'default').id;
 async function setValue(recordId, code, value) {
   // Status edits need the record's last update as a precondition.
-  const { record: { updated_at } } = await api('GET', `/v1/records/${recordId}`);
-  return api('PUT', `/v1/records/${recordId}`, {
+  const { record: { updated_at } } = await api('GET', `/records/${recordId}`);
+  return api('PUT', `/records/${recordId}`, {
     expected_updated_at: updated_at,
     values: [{ kind: 'scalar', attribute_code: code, context_id: DEFAULT_CONTEXT, value }],
   });
 }
 async function incoming(recordId, source, field) {
-  const result = await api('POST', `/v1/records/${recordId}/incoming-relationships`, {
+  const result = await api('POST', `/records/${recordId}/incoming-relationships`, {
     relationships: [{ source_blueprint: `${PREFIX}_${source}`, field }],
     page: { size: 100, cursor: null },
   });
@@ -252,7 +252,7 @@ try {
     // With enough stock every piece is placed and there is nothing to note.
     if (unplacedGroups.length === 0) return console.log('  (every piece was placed)');
     for (const order of created) {
-      const { record } = await api('GET', `/v1/records/${order.id}`);
+      const { record } = await api('GET', `/records/${order.id}`);
       const note = record.projections.preview.default.note ?? '';
       const expected = unplacedGroups.includes(order.group_key);
       if (expected !== note.startsWith('Nie zmieszczono')) throw new Error(`${order.number}: note "${note}"`);
@@ -370,7 +370,7 @@ try {
       await fresh.getByRole('heading', { name: 'Zlecenia produkcyjne' }).waitFor({ timeout: 90_000 });
       const linked = await incoming(line.line_id, 'production_order', 'unplaced_lines');
       if (linked.length === 0) throw new Error('the order line is not linked from a production order');
-      const { record } = await api('GET', `/v1/records/${linked[0].id ?? linked[0].record_id}`);
+      const { record } = await api('GET', `/records/${linked[0].id ?? linked[0].record_id}`);
       const note = record.projections.preview.default.note ?? '';
       if (!note.includes('zabrakło sztang')) throw new Error(`note "${note}"`);
     } finally {
